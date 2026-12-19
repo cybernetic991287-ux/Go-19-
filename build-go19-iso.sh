@@ -166,7 +166,7 @@ grub-mkstandalone -O arm64-efi -o /build/BOOTAA64.EFI \
 cp /build/BOOTAA64.EFI "$ISO/EFI/boot/BOOTAA64.EFI"
 
 EFIIMG="$ISO/boot/grub/efi.img"
-truncate -s 8M "$EFIIMG"
+truncate -s 32M "$EFIIMG"
 mkfs.vfat "$EFIIMG"
 mmd -i "$EFIIMG" ::EFI ::EFI/BOOT
 mcopy -i "$EFIIMG" /build/BOOTAA64.EFI ::EFI/BOOT/BOOTAA64.EFI
