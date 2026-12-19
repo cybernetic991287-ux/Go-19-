@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Build ISO
-        run: bash build-go19-iso.sh Go19-Mac-19_26_1.zip
+       run: bash build-go19-iso.sh *.zip
 
       - name: Boot test in QEMU (screenshot after 4 minutes)
         run: |
