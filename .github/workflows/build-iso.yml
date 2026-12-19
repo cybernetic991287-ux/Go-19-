@@ -1,0 +1,40 @@
+name: Build Go 19 ISO
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build ISO
+        run: bash build-go19-iso.sh Go19-Mac-19_26_1.zip
+
+      - name: Boot test in QEMU (screenshot after 4 minutes)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-arm qemu-efi-aarch64 socat
+          ACCEL=tcg; [ -w /dev/kvm ] && ACCEL=kvm
+          qemu-system-aarch64 -M virt -accel $ACCEL -cpu max -m 4096 -smp 2 \
+            -bios /usr/share/qemu-efi-aarch64/QEMU_EFI.fd \
+            -device virtio-gpu-pci -device qemu-xhci -device usb-kbd \
+            -cdrom go19-arm64.iso -boot d \
+            -monitor unix:/tmp/mon.sock,server,nowait -display none -serial file:serial.log &
+          sleep 240
+          echo "screendump boot.ppm" | sudo socat - UNIX-CONNECT:/tmp/mon.sock || true
+          sleep 3
+          pip install pillow >/dev/null && python3 -c "from PIL import Image; Image.open('boot.ppm').save('boot.png')" || true
+          echo 'quit' | sudo socat - UNIX-CONNECT:/tmp/mon.sock || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: go19-arm64-iso
+          path: |
+            go19-arm64.iso
+            boot.png
+            serial.log
+          if-no-files-found: warn
